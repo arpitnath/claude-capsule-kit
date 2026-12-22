@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync, cpSync, rmSync, statSync, symlinkSync, lstatSync, readlinkSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, cpSync, rmSync, statSync, symlinkSync, lstatSync, readlinkSync, readdirSync, renameSync } from 'fs';
 import { join, dirname, resolve } from 'path';
 import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
@@ -15,6 +15,15 @@ const SETTINGS_PATH = join(CLAUDE_DIR, 'settings.json');
 const CLAUDE_MD_PATH = join(CLAUDE_DIR, 'CLAUDE.md');
 const CAPSULE_DB_PATH = join(CLAUDE_DIR, 'capsule.db');
 const BIN_DIR = join(CLAUDE_DIR, 'bin');
+
+// Claude Code reads these from ~/.claude/<dir>, where the user's own entries live too.
+const SHARED_DIRS = ['agents', 'skills', 'commands'];
+
+// Hooks the v1/v2 installers registered under .claude/hooks/. Matched by name, because users keep their own hooks there.
+const LEGACY_HOOKS = [
+  'session-start.sh', 'session-end.sh', 'user-prompt-submit.sh', 'pre-tool-use.sh', 'pre-task-analysis.sh',
+  'post-tool-use.sh', 'stop.sh', 'session-start.js', 'session-end.js', 'post-tool-use.js', 'pre-compact.js',
+].map((name) => `.claude/hooks/${name}`);
 
 const pkg = JSON.parse(readFileSync(join(PKG_ROOT, 'package.json'), 'utf8'));
 const VERSION = pkg.version;
@@ -53,40 +62,116 @@ try {
   process.exit(1);
 }
 
+function lstatOrNull(path) {
+  return lstatSync(path, { throwIfNoEntry: false });
+}
+
+function isKitLink(link, target) {
+  return !!lstatOrNull(link)?.isSymbolicLink() && readlinkSync(link) === target;
+}
+
+function installSharedDir(dir) {
+  const src = join(PKG_ROOT, dir);
+  const target = join(CCK_DIR, dir);
+  const link = join(CLAUDE_DIR, dir);
+
+  // While ~/.claude/<dir> links here, anything the user adds lands in this folder: replace kit entries only.
+  mkdirSync(target, { recursive: true });
+  for (const name of readdirSync(src)) {
+    rmSync(join(target, name), { recursive: true, force: true });
+    cpSync(join(src, name), join(target, name), { recursive: true });
+  }
+
+  if (isKitLink(link, target)) return;
+  if (!existsSync(link)) {
+    rmSync(link, { force: true }); // a dangling link
+    symlinkSync(target, link);
+    console.log(`  Linked ${dir}/ → ~/.claude/${dir}/`);
+    return;
+  }
+
+  for (const name of readdirSync(src)) {
+    const entry = join(link, name);
+    if (isKitLink(entry, join(target, name))) continue;
+    if (lstatOrNull(entry)) {
+      console.log(`  Kept your own ${dir}/${name} (kit version is in ~/.claude/cck/${dir}/)`);
+      continue;
+    }
+    symlinkSync(join(target, name), entry);
+  }
+  console.log(`  Added kit ${dir} to your existing ~/.claude/${dir}/`);
+}
+
+function removeSharedDir(dir) {
+  const target = join(CCK_DIR, dir);
+  const link = join(CLAUDE_DIR, dir);
+  if (!existsSync(target)) return;
+  const kitNames = new Set(readdirSync(join(PKG_ROOT, dir)));
+
+  if (!isKitLink(link, target)) {
+    for (const name of kitNames) {
+      if (isKitLink(join(link, name), join(target, name))) rmSync(join(link, name));
+    }
+    return;
+  }
+
+  rmSync(link);
+  const own = readdirSync(target).filter((name) => !kitNames.has(name));
+  if (own.length === 0) return;
+  mkdirSync(link);
+  for (const name of own) renameSync(join(target, name), join(link, name));
+  console.log(`  Kept your own ${dir}: ${own.join(', ')}`);
+}
+
+function isKitHook(hook) {
+  const command = hook.command || '';
+  return command.includes('.claude/cck/hooks/') || LEGACY_HOOKS.some((path) => command.includes(path));
+}
+
+function removeKitHooks(settings) {
+  for (const [event, groups] of Object.entries(settings.hooks ?? {})) {
+    if (!Array.isArray(groups)) continue;
+    const kept = groups
+      .map((group) => (Array.isArray(group.hooks) ? { ...group, hooks: group.hooks.filter((h) => !isKitHook(h)) } : group))
+      .filter((group) => !Array.isArray(group.hooks) || group.hooks.length > 0);
+    if (kept.length > 0) settings.hooks[event] = kept;
+    else delete settings.hooks[event];
+  }
+}
+
+function readSettings() {
+  if (!existsSync(SETTINGS_PATH)) return {};
+  try {
+    return JSON.parse(readFileSync(SETTINGS_PATH, 'utf8'));
+  } catch (err) {
+    console.error(`Error: ${SETTINGS_PATH} is not valid JSON (${err.message}).`);
+    console.error('Nothing was changed. Fix the file and run the command again.');
+    process.exit(1);
+  }
+}
+
+function writeSettings(settings) {
+  if (existsSync(SETTINGS_PATH)) cpSync(SETTINGS_PATH, `${SETTINGS_PATH}.cck-backup`);
+  writeFileSync(SETTINGS_PATH, JSON.stringify(settings, null, 2) + '\n');
+}
+
+function isKitClaudeMd(text) {
+  return text.includes('# Capsule Kit') || text.includes('# Claude Capsule Kit') || text.includes('capsule.db');
+}
+
 function setup() {
+  const settings = readSettings();
   console.log(`Setting up CCK v${VERSION}...`);
 
   mkdirSync(CCK_DIR, { recursive: true });
 
-  const assetDirs = ['hooks', 'tools', 'lib', 'agents', 'skills', 'commands', 'crew', 'templates'];
-  for (const dir of assetDirs) {
-    const src = join(PKG_ROOT, dir);
+  for (const dir of ['hooks', 'tools', 'lib', 'crew', 'templates']) {
     const dest = join(CCK_DIR, dir);
-    if (existsSync(src)) {
-      // Clean dest first to remove stale files not in source
-      if (existsSync(dest)) rmSync(dest, { recursive: true, force: true });
-      cpSync(src, dest, { recursive: true });
-      console.log(`  Copied ${dir}/`);
-    }
+    rmSync(dest, { recursive: true, force: true });
+    cpSync(join(PKG_ROOT, dir), dest, { recursive: true });
+    console.log(`  Copied ${dir}/`);
   }
-
-  // Symlink agents, skills, commands into ~/.claude/ for Claude Code discovery
-  for (const dir of ['agents', 'skills', 'commands']) {
-    const target = join(CCK_DIR, dir);
-    const link = join(CLAUDE_DIR, dir);
-    if (!existsSync(target)) continue;
-    try {
-      const stat = lstatSync(link);
-      if (stat.isSymbolicLink()) {
-        if (readlinkSync(link) === target) continue;
-        rmSync(link);
-      } else {
-        rmSync(link, { recursive: true, force: true });
-      }
-    } catch { /* doesn't exist */ }
-    symlinkSync(target, link);
-    console.log(`  Linked ${dir}/ → ~/.claude/${dir}/`);
-  }
+  for (const dir of SHARED_DIRS) installSharedDir(dir);
 
   writeFileSync(join(CCK_DIR, 'package.json'), JSON.stringify({ type: 'module', version: VERSION }, null, 2) + '\n');
 
@@ -106,65 +191,37 @@ function setup() {
   }
 
   const hooksTemplate = JSON.parse(readFileSync(join(PKG_ROOT, 'templates', 'settings-hooks.json'), 'utf8'));
-  let settings = {};
-  if (existsSync(SETTINGS_PATH)) {
-    try {
-      settings = JSON.parse(readFileSync(SETTINGS_PATH, 'utf8'));
-    } catch {
-      // Start fresh if settings.json is malformed
-    }
+  removeKitHooks(settings);
+  settings.hooks ??= {};
+  for (const [event, groups] of Object.entries(hooksTemplate)) {
+    settings.hooks[event] = [...(settings.hooks[event] ?? []), ...groups];
   }
-
-  // Clean stale CCK hooks from previous versions before merging new ones.
-  // Old v2 hooks referenced paths like .claude/hooks/session-start.sh or
-  // .claude/cck/hooks/pre-task-analysis.sh that no longer exist in v3.
-  if (settings.hooks) {
-    const cckPathPatterns = ['.claude/hooks/', '.claude/cck/hooks/'];
-    for (const [event, matchers] of Object.entries(settings.hooks)) {
-      if (!Array.isArray(matchers)) continue;
-      for (const matcher of matchers) {
-        if (!matcher.hooks || !Array.isArray(matcher.hooks)) continue;
-        matcher.hooks = matcher.hooks.filter(hook => {
-          const cmd = hook.command || '';
-          const isCckHook = cckPathPatterns.some(p => cmd.includes(p));
-          return !isCckHook; // Keep non-CCK hooks, remove old CCK hooks
-        });
-      }
-      // Remove matchers with no hooks left
-      settings.hooks[event] = matchers.filter(m => m.hooks && m.hooks.length > 0);
-      if (settings.hooks[event].length === 0) delete settings.hooks[event];
-    }
-  }
-
-  // Merge CCK hooks into existing hooks (preserve user's non-CCK hooks)
-  if (!settings.hooks) {
-    settings.hooks = {};
-  }
-  settings.hooks = { ...settings.hooks, ...hooksTemplate };
 
   // Install statusline
   const statuslineSrc = join(PKG_ROOT, 'templates', 'statusline-command.sh');
   const statuslineDst = join(CLAUDE_DIR, 'statusline-command.sh');
   if (existsSync(statuslineSrc)) {
     cpSync(statuslineSrc, statuslineDst);
-    if (!settings.statusLine) {
-      settings.statusLine = {};
+    if (!settings.statusLine || settings.statusLine.command?.includes('statusline-command.sh')) {
+      settings.statusLine = { ...settings.statusLine, type: 'command', command: `bash ${statuslineDst}` };
+      console.log('  Statusline installed');
+    } else {
+      console.log('  Statusline skipped (you have your own)');
     }
-    settings.statusLine.type = 'command';
-    settings.statusLine.command = `bash ${statuslineDst}`;
-    console.log('  Statusline installed');
   }
 
-  mkdirSync(dirname(SETTINGS_PATH), { recursive: true });
-  writeFileSync(SETTINGS_PATH, JSON.stringify(settings, null, 2) + '\n');
+  writeSettings(settings);
   console.log('  Hooks registered in settings.json');
 
   const claudeMdSrc = join(PKG_ROOT, 'templates', 'CLAUDE.md');
   if (existsSync(claudeMdSrc)) {
     if (existsSync(CLAUDE_MD_PATH)) {
       const existing = readFileSync(CLAUDE_MD_PATH, 'utf8');
-      // Only overwrite if it's a CCK-managed CLAUDE.md (has our header)
-      if (existing.includes('# Capsule Kit') || existing.includes('# Claude Capsule Kit') || existing.includes('capsule.db')) {
+      if (isKitClaudeMd(existing)) {
+        if (existing !== readFileSync(claudeMdSrc, 'utf8')) {
+          writeFileSync(`${CLAUDE_MD_PATH}.cck-backup`, existing);
+          console.log('  Previous CLAUDE.md saved to ~/.claude/CLAUDE.md.cck-backup');
+        }
         cpSync(claudeMdSrc, CLAUDE_MD_PATH);
         console.log('  CLAUDE.md updated');
       } else {
@@ -283,59 +340,24 @@ function build() {
 }
 
 function teardown() {
+  const settings = readSettings();
   console.log('Tearing down CCK...');
 
-  // Remove symlinks first (before removing cck/ which is their target)
-  for (const dir of ['agents', 'skills', 'commands']) {
-    const link = join(CLAUDE_DIR, dir);
-    try {
-      if (lstatSync(link).isSymbolicLink()) {
-        rmSync(link);
-        console.log(`  Removed ~/.claude/${dir} symlink`);
-      }
-    } catch { /* not a symlink or doesn't exist */ }
-  }
+  for (const dir of SHARED_DIRS) removeSharedDir(dir);
 
   if (existsSync(CCK_DIR)) {
     rmSync(CCK_DIR, { recursive: true, force: true });
     console.log('  Removed ~/.claude/cck/');
   }
 
-  if (existsSync(BIN_DIR)) {
-    rmSync(BIN_DIR, { recursive: true, force: true });
-    console.log('  Removed ~/.claude/bin/');
-  }
+  for (const name of ['progressive-reader', 'dependency-scanner']) rmSync(join(BIN_DIR, name), { force: true });
 
   if (existsSync(SETTINGS_PATH)) {
-    try {
-      const settings = JSON.parse(readFileSync(SETTINGS_PATH, 'utf8'));
-      // Remove only CCK hooks, preserve user's non-CCK hooks
-      if (settings.hooks) {
-        const cckPathPatterns = ['.claude/hooks/', '.claude/cck/hooks/'];
-        for (const [event, matchers] of Object.entries(settings.hooks)) {
-          if (!Array.isArray(matchers)) continue;
-          for (const matcher of matchers) {
-            if (!matcher.hooks || !Array.isArray(matcher.hooks)) continue;
-            matcher.hooks = matcher.hooks.filter(hook => {
-              const cmd = hook.command || '';
-              return !cckPathPatterns.some(p => cmd.includes(p));
-            });
-          }
-          settings.hooks[event] = matchers.filter(m => m.hooks && m.hooks.length > 0);
-          if (settings.hooks[event].length === 0) delete settings.hooks[event];
-        }
-        if (Object.keys(settings.hooks).length === 0) delete settings.hooks;
-      }
-      // Remove statusline if it points to our script
-      if (settings.statusLine?.command?.includes('statusline-command.sh')) {
-        delete settings.statusLine;
-        console.log('  Removed statusline from settings.json');
-      }
-      writeFileSync(SETTINGS_PATH, JSON.stringify(settings, null, 2) + '\n');
-      console.log('  Removed CCK hooks from settings.json');
-    } catch {
-      console.warn('  Warning: Could not update settings.json');
-    }
+    removeKitHooks(settings);
+    if (settings.hooks && Object.keys(settings.hooks).length === 0) delete settings.hooks;
+    if (settings.statusLine?.command?.includes('statusline-command.sh')) delete settings.statusLine;
+    writeSettings(settings);
+    console.log('  Removed CCK hooks and statusline from settings.json');
   }
 
   // Remove statusline script
@@ -345,9 +367,9 @@ function teardown() {
     console.log('  Removed statusline script');
   }
 
-  if (existsSync(CLAUDE_MD_PATH)) {
-    rmSync(CLAUDE_MD_PATH);
-    console.log('  Removed ~/.claude/CLAUDE.md');
+  if (existsSync(CLAUDE_MD_PATH) && isKitClaudeMd(readFileSync(CLAUDE_MD_PATH, 'utf8'))) {
+    renameSync(CLAUDE_MD_PATH, `${CLAUDE_MD_PATH}.cck-backup`);
+    console.log('  Moved ~/.claude/CLAUDE.md to CLAUDE.md.cck-backup');
   }
 
   // Note: capsule.db is intentionally preserved
