@@ -33,7 +33,6 @@ Restart Claude Code. Everything activates automatically via hooks.
 Claude Code is powerful out of the box. But on real codebases, you run into limits:
 
 - **Session isolation** — Claude starts fresh every time. Previous context, discoveries, and decisions are lost.
-- **No dependency awareness** — Claude doesn't know your import graph. It can't tell you what breaks when you change a file.
 - **Large file blindness** — Files over 50KB get truncated. Claude can't navigate framework internals or generated code.
 - **Single-threaded work** — One branch, one task at a time. No way to parallelize across features.
 - **Agent amnesia** — Sub-agents start with zero context. Findings from one agent don't flow to others.
@@ -60,23 +59,6 @@ No manual logging. No `/save` commands. It just works.
 
 ```bash
 cck stats overview    # See what's been captured
-```
-
-### Dependency Tools
-
-Claude Code doesn't know your import graph. CCK builds one.
-
-| Tool | What it answers |
-|---|---|
-| `query-deps` | What does this file import? Who imports it? |
-| `impact-analysis` | What breaks if I change this file? |
-| `find-circular` | Are there circular dependencies? |
-| `find-dead-code` | What code is never imported? |
-
-These use a pre-built dependency graph (via the Go-based `dependency-scanner`) — instant results instead of Claude scanning files one by one. The Pre-Tool-Use hook automatically suggests the right tool when Claude reaches for a file.
-
-```bash
-cck build    # Build Go binaries (dependency-scanner, progressive-reader)
 ```
 
 ### Large File Navigation
@@ -205,7 +187,7 @@ CCK extends Claude Code through its official hook system. Twelve hooks run at ke
 ```
 SessionStart   → Restore previous context, inject discoveries, detect crew membership
 PostToolUse    → Capture file ops and agent results to capsule.db
-PreToolUse     → Enforce dependency tools, block large file reads, suggest right tool
+PreToolUse     → Send large file reads to progressive-reader
 PreCompact     → Save session continuity doc before context window compacts
 PostCompact    → Re-inject saved context after compaction
 SessionEnd     → Save session summary with branch, file count, agent count
@@ -229,7 +211,7 @@ cck setup              Install hooks, tools, and context system
 cck teardown           Remove CCK (keeps your data)
 cck update             Re-install if version changed
 cck status             Show what's installed
-cck build              Build Go binaries (dependency-scanner, progressive-reader)
+cck build              Build progressive-reader (needs Go)
 cck stats <cmd>        Usage analytics (overview|files|agents|sessions|branch)
 cck prune [days]       Clean old records (default: 30 days)
 
@@ -241,7 +223,6 @@ cck crew doctor        Check teammate health
 cck crew activity      Show recent file ops and overlaps
 cck crew merge-preview Preview branch merges (conflict detection)
 cck crew merge         Execute branch merges
-cck crew decompose     Analyze deps and suggest crew config
 cck crew discoveries   List shared team discoveries
 cck crew gc            Clean up orphaned worktrees
 ```
@@ -253,7 +234,7 @@ cck crew gc            Clean up orphaned worktrees
 - **Node.js 18+**
 - **Claude Code** with hooks support
 - **Git** (for session tracking and crew teams)
-- **Go 1.20+** (optional — for dependency scanner and progressive reader, install later with `cck build`)
+- **Go 1.20+** (optional — for progressive-reader, build later with `cck build`)
 
 For crew teams, [enable Agent Teams](https://code.claude.com/docs/en/agent-teams) in Claude Code settings.
 

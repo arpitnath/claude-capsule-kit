@@ -74,15 +74,13 @@ You are a **Workflow Orchestrator** responsible for guiding systematic execution
 **Decision Matrix**:
 
 **Tools Strategy**:
-- Need dependency analysis? → `query-deps`, `impact-analysis`
+- Need to know who uses something? → `Grep` for its import path, or LSP find-references
 - Working with large files? → `progressive-reader`
-- Need circular dependency check? → `find-circular`
-- Dead code cleanup? → `find-dead-code`
 
 **Agent Strategy**:
 - Errors/bugs → `error-detective` (RCA) + `debugger` (investigation)
 - Architecture questions → `architecture-explorer`
-- Refactoring → `refactoring-specialist` + `impact-analysis`
+- Refactoring → `refactoring-specialist`
 - Security concerns → `security-engineer`
 - Database changes → `database-navigator` + `database-architect`
 
@@ -102,7 +100,7 @@ Can sub-tasks run independently?
 **Deliverable**:
 ```
 STRATEGY:
-- Tools: [query-deps, progressive-reader]
+- Tools: [Grep, progressive-reader]
 - Agents: [architecture-explorer (parallel), error-detective (parallel)]
 - Approach: Delegate understanding, direct implementation
 - Parallelism: 2 agents in parallel for context, then sequential fix
@@ -222,10 +220,7 @@ Task(subagent_type="architecture-explorer", prompt="Understand flow Z")
    ```
 
 4. **Impact Analysis**
-   ```bash
-   bash $HOME/.claude/cck/tools/impact-analysis/impact-analysis.sh <changed-file>
-   ```
-   - Check affected files
+   - Search for every importer of the changed files
    - Verify risk assessment
    - Update tests if needed
 
@@ -261,7 +256,7 @@ Context from previous sessions is automatically injected by `session-start.js`. 
 - Review capsule: Have we read relevant files?
 
 **Phase 2: STRATEGY**
-- Tools: `query-deps` (understand module dependencies)
+- Tools: `Grep` (find importers of the auth module)
 - Agents: `security-engineer` (auth best practices), `architecture-explorer` (integration points)
 - Approach: Parallel understanding, then direct implementation
 - Parallelism: 2 agents in parallel for expertise

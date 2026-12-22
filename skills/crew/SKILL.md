@@ -60,18 +60,7 @@ cat .crew-config.json
 4. Confirm with user before proceeding
 
 **If no config exists**:
-1. **Option A: Auto-decompose (recommended for large codebases)**
-   - Suggest running smart task decomposition:
-     ```bash
-     cck crew decompose [paths...]
-     ```
-   - This analyzes the dependency graph to find independent file clusters
-   - Outputs a suggested `.crew-config.json` with teammates for each cluster
-   - User can review and edit the generated config
-   - Use `--write` flag to write directly: `cck crew decompose --write`
-   - Use `--teammates N` to limit team size: `cck crew decompose --teammates 3`
-
-2. **Option B: Manual composition**
+1. **Compose the team**
    - Ask user: "What work needs to be parallelized?"
    - Gather requirements:
      - Team name
@@ -122,10 +111,6 @@ cat .crew-config.json
      Use grouped format when you have 4+ teammates that fit into logical sub-teams.
      CLI commands support `--crew <name>` to filter operations by crew group.
    - Auto-detect `main_branch` from git
-
-**When to use decompose vs manual**:
-- **Use decompose**: Large codebase, unclear module boundaries, want optimal parallelization
-- **Use manual**: Small targeted changes, clear separation already known, specific teammate roles needed
 
 **Deliverable**: Valid `.crew-config.json` and confirmed team composition
 

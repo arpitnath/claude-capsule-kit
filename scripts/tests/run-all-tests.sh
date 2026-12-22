@@ -14,8 +14,6 @@ TESTS=(
   "test-persistence.sh"
   "test-auto-logging.sh"
   "test-tool-runner.sh"
-  "test-dependency-scanner.sh"
-  "test-tool-integration.sh"
 )
 
 TEST_NAMES=(
@@ -28,8 +26,6 @@ TEST_NAMES=(
   "Cross-Session Persistence"
   "Auto-Logging (PostToolUse)"
   "Tool Runner (v2.0)"
-  "Dependency Scanner (v2.0)"
-  "Tool Integration (v2.0)"
 )
 
 VERBOSE=false

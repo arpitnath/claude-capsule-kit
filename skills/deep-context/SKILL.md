@@ -97,39 +97,11 @@ $HOME/.claude/bin/progressive-reader --continue-file /tmp/continue.toon
 
 ---
 
-### Layer 3: DEPENDENCY ANALYSIS (Code Relationships)
+### Layer 3: DEPENDENCIES (Code Relationships)
 
 **Goal**: Map how components connect without reading everything
 
-**Dependency queries**:
-
-**What imports this file?**
-```bash
-bash $HOME/.claude/cck/tools/query-deps/query-deps.sh path/to/file.ts
-```
-
-**What would break if I change this?**
-```bash
-bash $HOME/.claude/cck/tools/impact-analysis/impact-analysis.sh path/to/file.ts
-```
-
-**Any circular dependencies?**
-```bash
-bash $HOME/.claude/cck/tools/find-circular/find-circular.sh
-```
-
-**Find unused files**:
-```bash
-bash $HOME/.claude/cck/tools/find-dead-code/find-dead-code.sh
-```
-
-**What these tools provide**:
-- **Instant results** (no file reading needed)
-- **Pre-computed graph** (dependency scanner already analyzed)
-- **Relationship mapping** (imports, exports, usage)
-- **Risk assessment** (impact analysis scores)
-
-**Output**: Dependency map, impact understanding, relationship graph
+Use `Grep` for the module's import path to find who uses it, and the LSP tool's find-references where a language server is available.
 
 ---
 
@@ -213,7 +185,7 @@ Provide pattern guide for this codebase.
 **Synthesize findings**:
 1. Capsule context → Historical decisions + recent files
 2. Progressive reader → File structures
-3. Dependency tools → Code relationships
+3. Import search → Code relationships
 4. Specialist agents → Deep architectural understanding
 
 **Create coherent mental model**:
@@ -221,7 +193,7 @@ Provide pattern guide for this codebase.
 SYSTEM ARCHITECTURE:
 - Component A handles X (architecture-explorer finding)
 - Uses database table Y (database-navigator finding)
-- Imported by Z files (query-deps finding)
+- Imported by Z files (import search)
 - Past decision: Chose pattern W because... (Capsule context)
 ```
 
@@ -238,7 +210,7 @@ All file operations and sub-agent results are automatically captured by Capsule'
 ```
 1. Review Capsule injected context (instant)
    ↓
-2. Progressive reader or dependency tool (10 seconds)
+2. Progressive reader or import search (10 seconds)
    ↓
 3. Synthesize answer
 ```
@@ -306,7 +278,7 @@ $HOME/.claude/bin/progressive-reader --path middleware/auth.middleware.ts --chun
 
 **Layer 3: Dependency Analysis**
 ```bash
-bash $HOME/.claude/cck/tools/query-deps/query-deps.sh src/auth/auth.service.ts
+grep -rlE "from .*auth\.service" src/
 # Result: Imported by 12 files (login, register, profile, admin...)
 ```
 
@@ -362,11 +334,7 @@ $HOME/.claude/bin/progressive-reader --path package.json --list
 
 **Layer 3: Map Structure**
 ```bash
-# Find circular dependencies (architectural smell)
-bash $HOME/.claude/cck/tools/find-circular/find-circular.sh
-
-# Check for dead code
-bash $HOME/.claude/cck/tools/find-dead-code/find-dead-code.sh
+ls -d */ src/*/
 ```
 
 **Layer 4: Architecture Deep Dive**
@@ -409,7 +377,7 @@ All findings automatically captured by Capsule for future sessions.
 
 ✅ Capsule context reviewed before starting (injected automatically)
 ✅ Progressive reader used for large files (not full Read)
-✅ Dependency tools used for relationships (not Task/Explore)
+✅ Import search or LSP used for relationships
 ✅ Specialist agents delegated deep dives (not solo exploration)
 ✅ All operations automatically captured by Capsule
 
@@ -437,7 +405,6 @@ All findings automatically captured by Capsule for future sessions.
 |-------|-------------|----------------------|---------|
 | Capsule context (auto) | ~100 | ~1,500 (re-learning) | 93% |
 | Progressive reader | ~500 | ~12,000 (full read) | 96% |
-| Dependency tools | ~200 | ~3,000 (file analysis) | 93% |
 | Agents (3 parallel) | ~0 (their context) | ~10,000 (in your context) | 100% |
 | **Total** | ~800 | ~26,500 | **97%** |
 

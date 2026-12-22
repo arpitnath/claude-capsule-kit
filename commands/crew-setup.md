@@ -38,7 +38,7 @@ cck setup
 ## Step 3: Check Go Binaries
 
 ```bash
-ls -la $HOME/.claude/bin/dependency-scanner $HOME/.claude/bin/progressive-reader 2>/dev/null || echo "MISSING"
+ls -la $HOME/.claude/bin/progressive-reader 2>/dev/null || echo "MISSING"
 ```
 
 If binaries are missing:
@@ -48,9 +48,9 @@ If binaries are missing:
    cck build
    ```
 3. If Go is NOT available:
-   - Tell the user: "Go binaries (dependency-scanner, progressive-reader) are optional but recommended."
+   - Tell the user: "progressive-reader is optional but recommended."
    - "Install Go 1.20+ from https://go.dev/dl/ then run `cck build`"
-   - "Without them: dependency analysis and large file navigation won't be available."
+   - "Without them: large file navigation won't be available."
 
 ## Step 4: Check .crew-config.json
 

@@ -21,15 +21,7 @@ Capsule Kit v3.0 uses **Capsule** (SQLite) with automatic JS hooks. There is **n
 
 #### Use Specialized Tools (Not Task/Explore)
 
-**Why**: Specialized tools use pre-built graphs — instant vs sequential scanning.
-
 ```bash
-# Dependency analysis
-bash $HOME/.claude/cck/tools/query-deps/query-deps.sh <file>        # What imports this?
-bash $HOME/.claude/cck/tools/impact-analysis/impact-analysis.sh <file>  # What breaks?
-bash $HOME/.claude/cck/tools/find-circular/find-circular.sh          # Circular deps?
-bash $HOME/.claude/cck/tools/find-dead-code/find-dead-code.sh        # Dead code?
-
 # File/code search
 Glob(pattern="**/*auth*")           # Find files
 Grep(pattern="function.*login")     # Find code
@@ -119,8 +111,7 @@ Task(subagent_type="architecture-explorer", ...)
 Task(subagent_type="Explore", prompt="Find what imports auth.ts")
 
 # GOOD:
-bash $HOME/.claude/cck/tools/query-deps/query-deps.sh src/auth/auth.ts
-# Instant result from pre-built graph
+Grep(pattern="from .*auth/auth")
 ```
 
 ---
