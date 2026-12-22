@@ -1,0 +1,104 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
+import { Blink } from 'blink-query';
+
+const ROOT = resolve(import.meta.dirname, '..');
+const wiring = JSON.parse(readFileSync(join(ROOT, 'templates', 'settings-hooks.json'), 'utf8'));
+
+// Fires an event the way Claude Code does: matchers decide which hooks run.
+function fire(event, input, home) {
+  return (wiring[event] ?? [])
+    .filter((g) => !g.matcher || g.matcher === '*' || new RegExp(`^(${g.matcher})$`).test(input.tool_name))
+    .flatMap((g) => g.hooks)
+    .map((h) => {
+      const [bin, script] = h.command.split(' ');
+      const r = spawnSync(bin, [join(ROOT, 'hooks', basename(script))], {
+        cwd: home, encoding: 'utf8', input: JSON.stringify({ hook_event_name: event, session_id: 's1', ...input }),
+        env: { ...process.env, HOME: home },
+      });
+      assert.equal(r.status, 0, r.stderr);
+      return r.stdout;
+    });
+}
+
+function home({ reader = true } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'cck-hooks-'));
+  mkdirSync(join(dir, '.claude', 'bin'), { recursive: true });
+  if (reader) {
+    writeFileSync(join(dir, '.claude', 'bin', 'progressive-reader'), '#!/bin/sh\n');
+    chmodSync(join(dir, '.claude', 'bin', 'progressive-reader'), 0o755);
+  }
+  return dir;
+}
+
+function records(dir, kind) {
+  const db = join(dir, '.claude', 'capsule.db');
+  if (!existsSync(db)) return [];
+  const blink = new Blink({ dbPath: db });
+  try { return blink.search(kind); } finally { blink.close(); }
+}
+
+for (const tool_name of ['Agent', 'Task']) {
+  test(`${tool_name} calls are recorded as sub-agent runs`, () => {
+    const dir = home();
+    fire('PostToolUse', { tool_name, tool_input: { subagent_type: 'debugger', prompt: 'trace it' }, tool_response: {} }, dir);
+    const [record] = records(dir, 'subagent');
+    assert.match(record?.title ?? '', /^debugger/);
+  });
+}
+
+test('no hook runs for tools the kit does not handle', () => {
+  const dir = home();
+  for (const event of ['PreToolUse', 'PostToolUse']) {
+    assert.deepEqual(fire(event, { tool_name: 'Bash', tool_input: { command: 'ls' } }, dir), []);
+  }
+});
+
+test('a whole read of a large file is denied with the progressive-reader command', () => {
+  const dir = home();
+  const file = join(dir, 'it\'s "big".ts');
+  writeFileSync(file, 'x'.repeat(60 * 1024));
+  const [out] = fire('PreToolUse', { tool_name: 'Read', tool_input: { file_path: file } }, dir);
+  const { permissionDecision, permissionDecisionReason } = JSON.parse(out).hookSpecificOutput;
+  assert.equal(permissionDecision, 'deny');
+  assert.match(permissionDecisionReason, /progressive-reader --path/);
+});
+
+test('ranged, small and image reads pass, and so does everything when the reader is not built', () => {
+  const dir = home();
+  const big = join(dir, 'big.ts');
+  const png = join(dir, 'big.png');
+  const small = join(dir, 'small.ts');
+  writeFileSync(big, 'x'.repeat(60 * 1024));
+  writeFileSync(png, 'x'.repeat(60 * 1024));
+  writeFileSync(small, 'x');
+  const read = (tool_input, at = dir) => fire('PreToolUse', { tool_name: 'Read', tool_input }, at).join('');
+  assert.equal(read({ file_path: big, offset: 1, limit: 50 }), '');
+  assert.equal(read({ file_path: png }), '');
+  assert.equal(read({ file_path: small }), '');
+  assert.equal(read({ file_path: big }, home({ reader: false })), '');
+});
+
+test('the kit does not take over worktree creation', () => {
+  // A WorktreeCreate hook replaces `git worktree` and must print a path; one that does not breaks every worktree.
+  assert.equal(wiring.WorktreeCreate, undefined);
+});
+
+test('every wired hook file exists, and nothing shipped points at a missing kit tool', () => {
+  for (const h of Object.values(wiring).flat().flatMap((g) => g.hooks)) {
+    assert.ok(existsSync(join(ROOT, 'hooks', basename(h.command.split(' ')[1]))), h.command);
+  }
+  const shipped = ['agents', 'skills', 'commands', 'templates', 'crew/lib', 'hooks', 'bin'];
+  for (const dir of shipped) {
+    for (const f of readdirSync(join(ROOT, dir), { recursive: true, withFileTypes: true }).filter((e) => e.isFile())) {
+      const text = readFileSync(join(f.parentPath, f.name), 'utf8');
+      for (const [, path] of text.matchAll(/\.claude\/cck\/((?:tools|hooks)\/[\w/-]+\.(?:sh|js))/g)) {
+        assert.ok(existsSync(join(ROOT, path)), `${f.name} points at ${path}`);
+      }
+    }
+  }
+});

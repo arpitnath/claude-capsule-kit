@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync, cpSync, rmSync, statSync, symlinkSync, lstatSync, readlinkSync, readdirSync, renameSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, cpSync, rmSync, statSync, symlinkSync, lstatSync, readlinkSync, readdirSync, renameSync, realpathSync } from 'fs';
 import { join, dirname, resolve } from 'path';
 import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
@@ -36,7 +36,7 @@ if (!command || !commands[command]) {
   console.log(`cck v${VERSION} - Claude Capsule Kit`);
   console.log('A toolkit that makes Claude Code better at engineering.');
   console.log('');
-  console.log('Session memory, dependency tools, large file navigation,');
+  console.log('Session memory, large file navigation,');
   console.log('18 specialist agents, and crew teams for parallel multi-branch work.');
   console.log('');
   console.log('Commands:');
@@ -45,7 +45,7 @@ if (!command || !commands[command]) {
   console.log('  cck status             Show installation status');
   console.log('  cck version            Print version');
   console.log('  cck update             Update if version changed');
-  console.log('  cck build              Build Go binaries (dependency-scanner, progressive-reader)');
+  console.log('  cck build              Build progressive-reader (needs Go)');
   console.log('  cck stats <cmd>        Usage analytics (overview|files|agents|sessions|branch)');
   console.log('  cck prune [days]       Remove old records (default: 30 days)');
   console.log('  cck crew <cmd>         Crew teams (init|start|stop|status|doctor|merge|gc|...)');
@@ -235,12 +235,12 @@ function setup() {
   }
 
   mkdirSync(BIN_DIR, { recursive: true });
+  rmSync(join(BIN_DIR, 'dependency-scanner'), { force: true }); // removed in 4.1
   try {
     execSync('go version', { stdio: 'pipe' });
     console.log('  Go detected, building binaries...');
 
     const goBinaries = [
-      { name: 'dependency-scanner', src: join(PKG_ROOT, 'tools', 'dependency-scanner'), pkg: '.' },
       { name: 'progressive-reader', src: join(PKG_ROOT, 'tools', 'progressive-reader'), pkg: './cmd/' },
     ];
 
@@ -267,12 +267,11 @@ function setup() {
   ];
   const hasV2Artifacts = v2Markers.some(p => existsSync(p));
   const hasLocalHooks = existsSync(join(localClaudeDir, 'hooks'));
-  const hasLocalAgents = existsSync(join(localClaudeDir, 'agents'));
 
-  if (hasV2Artifacts || hasLocalHooks || hasLocalAgents) {
+  if (hasV2Artifacts && realpathSync(localClaudeDir) !== realpathSync(CLAUDE_DIR)) {
     console.log('');
     console.log('  Migration note: Found old per-project .claude/ artifacts.');
-    console.log('  CCK v3 is fully global — project-local .claude/ files are no longer used.');
+    console.log('  CCK is global now and no longer uses them.');
     if (existsSync(join(localClaudeDir, 'capsule.db')) || existsSync(join(localClaudeDir, 'blink.db'))) {
       console.log('  Your old session data in .claude/capsule.db can be safely removed.');
       console.log('  New data is stored in ~/.claude/capsule.db');
@@ -280,7 +279,7 @@ function setup() {
     if (hasLocalHooks) {
       console.log('  Old hooks in .claude/hooks/ are inactive — hooks now run from ~/.claude/cck/hooks/');
     }
-    console.log('  To clean up: rm -rf .claude/hooks .claude/tools .claude/agents .claude/skills .claude/scripts .claude/lib .claude/.super-claude-version');
+    console.log('  You can delete the CCK files in this project\'s .claude/ folder. Check hooks/, agents/ and skills/ first: your own files live there too.');
   }
 
   console.log('');
@@ -306,7 +305,6 @@ function build() {
   // Try CCK install dir first, fall back to package source
   const toolsDir = existsSync(join(CCK_DIR, 'tools')) ? join(CCK_DIR, 'tools') : join(PKG_ROOT, 'tools');
   const goBinaries = [
-    { name: 'dependency-scanner', src: join(toolsDir, 'dependency-scanner'), pkg: '.' },
     { name: 'progressive-reader', src: join(toolsDir, 'progressive-reader'), pkg: './cmd/' },
   ];
 
@@ -422,9 +420,7 @@ function status() {
     console.log(`  ${dir.padEnd(18)} ${existsSync(path) ? 'installed' : 'not found'}`);
   }
 
-  const depScanner = join(BIN_DIR, 'dependency-scanner');
   const progReader = join(BIN_DIR, 'progressive-reader');
-  console.log(`  dep-scanner:      ${existsSync(depScanner) ? 'installed' : 'not found'}`);
   console.log(`  progressive-reader: ${existsSync(progReader) ? 'installed' : 'not found'}`);
 }
 
@@ -478,7 +474,6 @@ async function crew() {
     start: crewStart,
     stop: crewStop,
     status: crewStatus,
-    decompose: crewDecompose,
     discoveries: crewDiscoveries,
     activity: crewActivity,
     'merge-preview': crewMergePreview,
@@ -492,7 +487,6 @@ async function crew() {
     console.log('');
     console.log('Commands:');
     console.log('  cck crew init                     Create .crew-config.json in current directory');
-    console.log('  cck crew decompose [paths]        Analyze dependencies and suggest crew config');
     console.log('  cck crew start [profile]          Launch team (setup worktrees, generate lead prompt)');
     console.log('  cck crew stop [profile]           Stop team (removes worktrees by default)');
     console.log('  cck crew status [profile]         Show team state (all profiles if omitted)');
@@ -1304,91 +1298,6 @@ async function crewMerge() {
   console.log(`  ✓ ${results.success.length} merged`);
   console.log(`  ✗ ${results.failed.length} failed`);
   console.log(`  ⚠ ${results.skipped.length} skipped`);
-}
-
-async function crewDecompose() {
-  const { decompose, generateCrewConfig } = await import(
-    join(PKG_ROOT, 'crew', 'lib', 'task-decomposer.js')
-  );
-
-  const projectRoot = process.cwd();
-  const write = process.argv.includes('--write');
-
-  // Get entry paths (all args after "crew decompose" that aren't flags)
-  const entryPaths = process.argv.slice(4).filter(a => !a.startsWith('--'));
-
-  // Parse --teammates flag
-  let maxTeammates = null;
-  const teammatesIdx = process.argv.indexOf('--teammates');
-  if (teammatesIdx !== -1 && process.argv[teammatesIdx + 1]) {
-    maxTeammates = parseInt(process.argv[teammatesIdx + 1]);
-    if (isNaN(maxTeammates) || maxTeammates < 1) {
-      console.error('Error: --teammates must be a positive integer');
-      process.exit(1);
-    }
-  }
-
-  const graphFile = join(process.env.HOME, '.claude', 'dep-graph.toon');
-  if (!existsSync(graphFile)) {
-    console.error('Error: Dependency graph not found.');
-    console.error('Run the dependency scanner first:');
-    console.error('  $HOME/.claude/bin/dependency-scanner');
-    process.exit(1);
-  }
-
-  console.log('Analyzing dependency graph...');
-  console.log('');
-
-  let result;
-  try {
-    result = decompose(projectRoot, entryPaths, { maxTeammates });
-  } catch (err) {
-    console.error(`Error: ${err.message}`);
-    process.exit(1);
-  }
-
-  const { clusters, metadata } = result;
-
-  console.log(`Found ${metadata.totalFiles} files in ${metadata.totalClusters} independent clusters:`);
-  console.log('');
-
-  // Display clusters
-  for (let i = 0; i < clusters.length; i++) {
-    const cluster = clusters[i];
-    console.log(`Cluster ${i + 1}: ${cluster.name}`);
-    console.log(`  Branch: ${cluster.suggestedBranch}`);
-    console.log(`  Files: ${cluster.files.length}`);
-    console.log(`  Focus: ${cluster.suggestedFocus}`);
-    console.log('');
-  }
-
-  // Generate crew config
-  const crewConfig = generateCrewConfig(clusters);
-
-  console.log('Suggested crew config:');
-  console.log('─'.repeat(60));
-  console.log(JSON.stringify(crewConfig, null, 2));
-  console.log('─'.repeat(60));
-  console.log('');
-
-  if (write) {
-    const dest = resolve(projectRoot, '.crew-config.json');
-    if (existsSync(dest)) {
-      console.error('Error: .crew-config.json already exists.');
-      console.error('Remove it first or omit --write to preview only.');
-      process.exit(1);
-    }
-
-    writeFileSync(dest, JSON.stringify(crewConfig, null, 2) + '\n');
-    console.log(`Written to: ${dest}`);
-    console.log('');
-    console.log('Next steps:');
-    console.log('  1. Review and edit .crew-config.json as needed');
-    console.log('  2. Run: cck crew start');
-  } else {
-    console.log('To write this config:');
-    console.log('  cck crew decompose --write');
-  }
 }
 
 async function crewDoctor() {

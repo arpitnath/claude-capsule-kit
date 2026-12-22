@@ -25,6 +25,7 @@ function sandbox() {
       cwd: home, encoding: 'utf8', env: { HOME: home, PATH: `${bin}:/usr/bin:/bin` },
     });
     assert.equal(r.status, expected, r.stderr);
+    return r.stdout;
   };
   const at = (path) => join(claude, path);
   const read = (path) => readFileSync(at(path), 'utf8');
@@ -112,4 +113,10 @@ test('CLAUDE.md edits are backed up on upgrade; a user\'s own CLAUDE.md survives
   own.run('teardown');
   assert.equal(own.read('CLAUDE.md'), 'all mine');
   assert.ok(existsSync(own.at('bin/my-tool')));
+});
+
+test('setup run from the home folder does not suggest deleting ~/.claude', () => {
+  const s = sandbox();
+  s.put('capsule.db', '');
+  assert.doesNotMatch(s.run('setup'), /Migration note|rm -rf/);
 });
