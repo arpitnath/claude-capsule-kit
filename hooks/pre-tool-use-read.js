@@ -12,12 +12,16 @@ const MAX_BYTES = 50 * 1024;
 const NATIVE_TYPES = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg', '.bmp', '.ico', '.pdf', '.ipynb']);
 const READER = join(homedir(), '.claude', 'bin', 'progressive-reader');
 
-const { file_path: path = '', offset, limit } = JSON.parse(readFileSync(0, 'utf8')).tool_input ?? {};
+const { tool_use_id: id = '', tool_input = {} } = JSON.parse(readFileSync(0, 'utf8'));
+const { file_path: path = '', offset, limit } = tool_input;
 const size = statSync(path, { throwIfNoEntry: false })?.size ?? 0;
 const ranged = offset !== undefined || limit !== undefined;
+// In Code Mode the read goes to Claude's code, not into its context. These prefixes mark such calls:
+// https://code.claude.com/docs/en/code-mode#monitor-code-mode-with-opentelemetry
+const fromCode = /^(repl_|toolu_cc_)/.test(id);
 
 // The reader is optional (it needs Go), so without it a denial would leave Claude no way to read the file.
-if (size > MAX_BYTES && !ranged && !NATIVE_TYPES.has(extname(path).toLowerCase()) && existsSync(READER) && !isDisabled()) {
+if (size > MAX_BYTES && !ranged && !fromCode && !NATIVE_TYPES.has(extname(path).toLowerCase()) && existsSync(READER) && !isDisabled()) {
   const quoted = `'${path.replaceAll("'", "'\\''")}'`;
   console.log(JSON.stringify({
     hookSpecificOutput: {

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- Code Mode: code that Claude writes can read files over 50KB whole. Direct reads are still sent to `progressive-reader`.
+
+---
+
 ## [4.1.0] - Unreleased
 
 ### Fixed
