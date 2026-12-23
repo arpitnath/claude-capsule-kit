@@ -2,6 +2,10 @@
 
 set -euo pipefail
 
+# These scripts write to and delete from ~/.claude, so never run them against the real one.
+HOME="$(mktemp -d)"
+export HOME
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 TESTS=(
