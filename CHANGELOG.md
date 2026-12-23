@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.1.0] - Unreleased
+
+### Fixed
+
+- `cck setup` and `cck update` no longer delete your own hooks, skills, agents, commands or statusline, and stop without changes if `settings.json` is not valid JSON.
+- `cck teardown` keeps your own files in `~/.claude/bin`, your skills, and a `CLAUDE.md` the kit did not write.
+- Starting a session in a project with an old v2 install no longer deletes that project's `.claude/skills`, `agents`, `memory` and other folders.
+- Sub-agent runs are recorded again. Claude Code renamed the `Task` tool to `Agent`.
+- Related discoveries now reach Claude. They were printed in a form Claude Code does not pass on.
+- Creating a worktree from Claude Code works again. The kit's `WorktreeCreate` hook replaced git's behavior without creating anything.
+- Hooks run only for the tools they handle.
+- Large files can be read with `offset` and `limit`, and are not blocked when `progressive-reader` is not built.
+
+### Removed
+
+- `query-deps`, `impact-analysis`, `find-circular`, `find-dead-code`, `dependency-scanner` and `cck crew decompose`. They had not worked since 3.0, which removed the parser they depend on.
+- Hints and the quality tip that were written where Claude could not see them.
+
+### Upgrading
+
+If you run 4.0 and keep your own skills in `~/.claude/skills`, install 4.1 before you run `cck setup` or `cck update`. The 4.0 versions of those commands delete them.
+
+---
+
 ## [2.4.0] - 2026-02-09
 
 ### Fixed - Remote Installation Tool Delivery

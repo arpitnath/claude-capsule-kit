@@ -46,14 +46,7 @@ if [ -f "install" ]; then
   echo "✅ install"
 fi
 
-# 4. Update dependency-scanner version
-echo "Updating dependency-scanner..."
-if [ -f "tools/dependency-scanner/main.go" ]; then
-  sed -i '' "s/Dependency Scanner v[0-9.]*/Dependency Scanner $NEW_VERSION/" tools/dependency-scanner/main.go
-  echo "✅ tools/dependency-scanner/main.go"
-fi
-
-# 5. Update progressive-reader version
+# 4. Update progressive-reader version
 echo "Updating progressive-reader..."
 if [ -f "tools/progressive-reader/cmd/main.go" ]; then
   sed -i '' "s/const version = \"[v0-9.]*\"/const version = \"$VERSION_NO_V\"/" tools/progressive-reader/cmd/main.go
@@ -69,7 +62,6 @@ echo "Modified files:"
 echo "  - manifest.json"
 echo "  - README.md"
 echo "  - install"
-echo "  - tools/dependency-scanner/main.go"
 echo "  - tools/progressive-reader/cmd/main.go"
 echo ""
 echo "⚠️  Remember to rebuild binaries: ./scripts/build-all-binaries.sh"

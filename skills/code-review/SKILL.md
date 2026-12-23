@@ -57,7 +57,7 @@ git show HEAD
 **Categorize changes**:
 - **New files**: Complete review needed
 - **Modified files**: Focus on changes only
-- **Deleted files**: Check dependencies (use impact-analysis)
+- **Deleted files**: Check that nothing still imports them
 - **Renamed files**: Verify refactoring correctness
 
 **Deliverable**: List of files to review with change types

@@ -367,8 +367,8 @@ Spawn simultaneously:
 ### Don't Do This:
 
 ❌ **Use Task/Explore agent for dependency queries**
-   - **Problem**: Slow, incomplete, can't detect circular dependencies
-   - **Instead**: Use `query-deps` tool
+   - **Problem**: Slower than one search
+   - **Instead**: `Grep` for the import path
 
 ❌ **Work on complex bugs without error-detective**
    - **Problem**: Guessing causes, wasting time, treating symptoms
@@ -398,7 +398,7 @@ Spawn simultaneously:
 | Complex bug (multiple theories) | ❌ | ❌ | ✅ error-detective + debugger + architecture-explorer |
 | Code review | ❌ | ✅ code-reviewer | ❌ |
 | Architecture question | ❌ | ✅ architecture-explorer | ❌ |
-| Multi-file refactoring | ❌ | ❌ | ✅ refactoring-specialist + code-reviewer + impact-analysis |
+| Multi-file refactoring | ❌ | ❌ | ✅ refactoring-specialist + code-reviewer |
 | Design decision | ❌ | ❌ | ✅ brainstorm-coordinator (spawns specialists) |
 
 ---

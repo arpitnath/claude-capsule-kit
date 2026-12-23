@@ -244,9 +244,7 @@ Provide verdict: APPROVE or REQUEST_CHANGES
    ```
 
 4. **Impact Analysis**
-   ```bash
-   bash $HOME/.claude/cck/tools/impact-analysis/impact-analysis.sh <fixed-file>
-   ```
+   - Search for every importer of the fixed file and check each one
 
 **Deliverable**: Verified fix with no regressions
 

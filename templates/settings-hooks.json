@@ -13,7 +13,7 @@
   ],
   "PostToolUse": [
     {
-      "matcher": "*",
+      "matcher": "Read|Write|Edit|Agent|Task",
       "hooks": [
         {
           "type": "command",
@@ -25,35 +25,11 @@
   ],
   "PreToolUse": [
     {
-      "matcher": "*",
-      "if": "Read(*)",
+      "matcher": "Read",
       "hooks": [
         {
           "type": "command",
-          "command": "bash $HOME/.claude/cck/hooks/pre-tool-use-read.sh",
-          "timeout": 10
-        }
-      ]
-    },
-    {
-      "matcher": "*",
-      "if": "Task(*)",
-      "hooks": [
-        {
-          "type": "command",
-          "command": "bash $HOME/.claude/cck/hooks/pre-tool-use-task.sh",
-          "timeout": 10
-        }
-      ]
-    }
-  ],
-  "Stop": [
-    {
-      "matcher": "*",
-      "hooks": [
-        {
-          "type": "command",
-          "command": "bash $HOME/.claude/cck/hooks/stop.sh",
+          "command": "node $HOME/.claude/cck/hooks/pre-tool-use-read.js",
           "timeout": 10
         }
       ]
@@ -115,30 +91,6 @@
           "type": "command",
           "command": "node $HOME/.claude/cck/hooks/teammate-idle.js",
           "timeout": 10
-        }
-      ]
-    }
-  ],
-  "WorktreeCreate": [
-    {
-      "matcher": "*",
-      "hooks": [
-        {
-          "type": "command",
-          "command": "node $HOME/.claude/cck/hooks/worktree-lifecycle.js",
-          "timeout": 15
-        }
-      ]
-    }
-  ],
-  "WorktreeRemove": [
-    {
-      "matcher": "*",
-      "hooks": [
-        {
-          "type": "command",
-          "command": "node $HOME/.claude/cck/hooks/worktree-lifecycle.js",
-          "timeout": 15
         }
       ]
     }

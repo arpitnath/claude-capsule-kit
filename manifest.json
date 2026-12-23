@@ -6,15 +6,13 @@
     "lib": [
       "tool-runner.sh",
       "sandbox-validator.sh",
-      "audit-logger.sh",
-      "toon-parser.sh"
+      "audit-logger.sh"
     ],
     "hooks": [
       "check-refresh-needed.sh",
       "detect-changes.sh",
       "init-capsule-session.sh",
       "inject-capsule.sh",
-      "keyword-triggers.sh",
       "load-from-journal.sh",
       "log-discovery.sh",
       "log-file-access.sh",
@@ -22,27 +20,20 @@
       "log-task.sh",
       "persist-capsule.sh",
       "post-tool-use.sh",
-      "pre-edit-analysis.sh",
       "pre-task-analysis.sh",
-      "pre-tool-use.sh",
       "quality-check.sh",
       "restore-capsule.sh",
       "session-end.sh",
       "session-start.sh",
-      "stop.sh",
-      "suggest-discoveries.sh",
       "summarize-session.sh",
       "sync-to-journal.sh",
       "sync-todowrite.sh",
-      "tool-auto-suggest.sh",
       "update-capsule.sh",
-      "user-prompt-submit.sh",
       "validate-capsule-usage.sh"
     ],
     "scripts": [
       "show-stats.sh",
       "show-stats-dashboard.sh",
-      "show-deps-tree.sh",
       "show-capsule-visual.sh",
       "test-super-claude.sh",
       "update-super-claude.sh",
@@ -50,13 +41,8 @@
     ],
     "tools": [
       "context-query",
-      "dependency-scanner",
-      "find-circular",
-      "find-dead-code",
-      "impact-analysis",
       "memory-graph",
       "progressive-reader",
-      "query-deps",
       "token-counter"
     ],
     "skills": [
@@ -94,8 +80,7 @@
       "AGENT_ROUTING_GUIDE.md",
       "BEST_PRACTICES.md",
       "CAPSULE_USAGE_GUIDE.md",
-      "SUPER_CLAUDE_SYSTEM_ARCHITECTURE.md",
-      "TOOL_ENFORCEMENT_REFERENCE.md"
+      "SUPER_CLAUDE_SYSTEM_ARCHITECTURE.md"
     ],
     "templates": [
       "CLAUDE_TEMPLATE.md"

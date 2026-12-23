@@ -160,7 +160,6 @@ ${resolved_focus}
 
 - **Workflows**: \`/workflow\` (systematic multi-step), \`/debug\` (error RCA), \`/deep-context\` (codebase understanding)
 - **Sub-agents**: error-detective, architecture-explorer, refactoring-specialist, code-reviewer, debugger
-- **Analysis**: Run \`query-deps\` and \`impact-analysis\` from your worktree
 
 ## Task Workflow
 

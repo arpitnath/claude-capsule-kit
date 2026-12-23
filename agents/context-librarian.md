@@ -2,7 +2,7 @@
 name: context-librarian
 description: |
   PROACTIVELY use when main Claude needs context before proceeding. Context retrieval
-  specialist that searches Capsule records, dependency graph, and codebase patterns to
+  specialist that searches Capsule records, importers, and codebase patterns to
   return focused synthesized context packages.
   Use when: uncertain about context, before reading files, before spawning specialists,
   when user mentions "don't have context" or "understand X".
@@ -59,23 +59,16 @@ try {
 
 ---
 
-### Layer 2: Dependency Graph (Code Relationships, 1-2s)
+### Layer 2: Importers (Code Relationships, 1-2s)
 
 **Only if query includes a file path**:
 
 ```bash
-# Query dependencies
-bash $HOME/.claude/cck/tools/query-deps/query-deps.sh "$FILE_PATH" 2>/dev/null || echo "Dependency graph not available"
-
-# Query impact
-bash $HOME/.claude/cck/tools/impact-analysis/impact-analysis.sh "$FILE_PATH" 2>/dev/null || echo "Impact analysis not available"
+grep -rl "$(basename "${FILE_PATH%.*}")" . --exclude-dir=node_modules --exclude-dir=.git | head -20
 ```
 
 **What to extract**:
-- What this file imports
-- Who imports this file (importers)
-- Impact score (how many files affected by changes)
-- Circular dependency warnings
+- Which files import this one, and how many
 
 **If file not provided**: Skip this layer
 
@@ -191,7 +184,7 @@ Combine findings from all layers into **focused context package**:
 | Layer | Operation | Latency (p50) |
 |-------|-----------|---------------|
 | Capsule query | Node script | 1s |
-| Dependency graph | Query + impact | 1.5s |
+| Importers | grep | 1.5s |
 | Codebase search | Grep + Glob | 1s |
 | Synthesis | In-agent | 1s |
 | **Total** | All layers | **4-5s** |

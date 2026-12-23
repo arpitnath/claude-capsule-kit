@@ -9,7 +9,7 @@
 import { Blink } from 'blink-query';
 import { createInterface } from 'readline';
 import { getCapsuleDbPath, getCrewIdentity, crewNamespace, getProjectHash, isDisabled } from './lib/crew-detect.js';
-import { existsSync, readFileSync, rmSync, unlinkSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { resolve, dirname, join } from 'path';
 import { homedir } from 'os';
 import { execSync } from 'child_process';
@@ -26,19 +26,6 @@ function getCurrentBranch() {
   }
 }
 
-function cleanupV2Artifacts() {
-  const localClaude = resolve(process.cwd(), '.claude');
-  const versionFile = resolve(localClaude, '.super-claude-version');
-  if (!existsSync(versionFile)) return false;
-  const dirsToRemove = ['hooks', 'tools', 'agents', 'skills', 'scripts', 'docs', 'lib', 'memory'];
-  for (const dir of dirsToRemove) {
-    const p = resolve(localClaude, dir);
-    if (existsSync(p)) { try { rmSync(p, { recursive: true, force: true }); } catch {} }
-  }
-  try { unlinkSync(versionFile); } catch {}
-  return true;
-}
-
 async function main() {
   try {
     const rl = createInterface({ input: process.stdin });
@@ -50,7 +37,6 @@ async function main() {
 
     const input = JSON.parse(inputJson);
     if (isDisabled()) process.exit(0);
-    const didCleanup = cleanupV2Artifacts();
     const projectHash = getProjectHash();
     const sessionId = input.session_id || 'default';
 
@@ -421,10 +407,6 @@ async function main() {
     let context = contextParts.length > 0
       ? `# Capsule Context\n\n${contextParts.join('\n\n')}\n\n---`
       : '';
-
-    if (didCleanup) {
-      context += '\n\n[CCK] Cleaned up local v2 artifacts from this project.';
-    }
 
     blink.close();
 

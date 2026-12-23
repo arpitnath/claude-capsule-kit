@@ -8,7 +8,7 @@
  *
  * Captures:
  * - Read/Write/Edit operations → META records (file operation metadata)
- * - Task tool (sub-agents) → SUMMARY records (direct consumption)
+ * - Agent tool (sub-agents; named Task before the rename) → SUMMARY records (direct consumption)
  */
 
 import { Blink } from 'blink-query';
@@ -97,7 +97,7 @@ async function main() {
     }
 
     // Capture sub-agent results
-    if (toolName === 'Task') {
+    if (toolName === 'Agent' || toolName === 'Task') {
       const agentType = toolInput.subagent_type;
       const prompt = toolInput.prompt;
 
@@ -118,11 +118,11 @@ async function main() {
       }
 
       // Auto-save discoveries in crew mode when specialist agents find significant insights
-      if (crewId && agentType && input.tool_result) {
+      if (crewId && agentType && input.tool_response) {
         try {
-          const resultText = typeof input.tool_result === 'string'
-            ? input.tool_result
-            : JSON.stringify(input.tool_result);
+          const resultText = typeof input.tool_response === 'string'
+            ? input.tool_response
+            : JSON.stringify(input.tool_response);
 
           // Detection heuristic: look for discovery indicators from specialist agents
           const discoveryPatterns = [
@@ -203,9 +203,10 @@ async function main() {
 
     blink.close();
 
-    // Output discoveries if found (PostToolUse can inject context)
     if (discoveryOutput) {
-      console.log(discoveryOutput);
+      console.log(JSON.stringify({
+        hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: discoveryOutput }
+      }));
     }
 
     process.exit(0);

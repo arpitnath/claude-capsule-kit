@@ -1,8 +1,8 @@
 {
   "name": "claude-capsule-kit",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "type": "module",
-  "description": "A toolkit that makes Claude Code better at engineering — session memory, dependency tools, specialist agents, and crew teams",
+  "description": "A toolkit that makes Claude Code better at engineering — session memory, specialist agents, and crew teams",
   "bin": {
     "cck": "./bin/cck.js"
   },
@@ -28,7 +28,6 @@
     "docs/SUPER_CLAUDE_SYSTEM_ARCHITECTURE.md",
     "docs/SKILLS_ORCHESTRATION_ARCHITECTURE.md",
     "docs/CAPSULE_DEGRADATION_RCA.md",
-    "docs/TOOL_ENFORCEMENT_REFERENCE.md",
     "templates/"
   ],
   "keywords": [
@@ -38,7 +37,6 @@
     "ai-agents",
     "developer-tools",
     "session-memory",
-    "dependency-analysis",
     "crew-teams",
     "git-worktrees",
     "hooks",
@@ -59,6 +57,7 @@
     "blink-query": "latest"
   },
   "scripts": {
+    "test": "node --test tests/*.test.js",
     "postinstall": "node scripts/postinstall.js"
   }
 }
