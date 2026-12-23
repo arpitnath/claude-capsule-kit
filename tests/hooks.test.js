@@ -10,14 +10,14 @@ const ROOT = resolve(import.meta.dirname, '..');
 const wiring = JSON.parse(readFileSync(join(ROOT, 'templates', 'settings-hooks.json'), 'utf8'));
 
 // Fires an event the way Claude Code does: matchers decide which hooks run.
-function fire(event, input, home) {
+function fire(event, input, home, cwd = home) {
   return (wiring[event] ?? [])
     .filter((g) => !g.matcher || g.matcher === '*' || new RegExp(`^(${g.matcher})$`).test(input.tool_name))
     .flatMap((g) => g.hooks)
     .map((h) => {
       const [bin, script] = h.command.split(' ');
       const r = spawnSync(bin, [join(ROOT, 'hooks', basename(script))], {
-        cwd: home, encoding: 'utf8', input: JSON.stringify({ hook_event_name: event, session_id: 's1', ...input }),
+        cwd, encoding: 'utf8', input: JSON.stringify({ hook_event_name: event, session_id: 's1', ...input }),
         env: { ...process.env, HOME: home },
       });
       assert.equal(r.status, 0, r.stderr);
@@ -101,4 +101,15 @@ test('every wired hook file exists, and nothing shipped points at a missing kit 
       }
     }
   }
+});
+
+test('starting a session in an old v2 project leaves its .claude folder alone', () => {
+  const dir = home();
+  const project = join(dir, 'project');
+  const skill = join(project, '.claude', 'skills', 'mine', 'SKILL.md');
+  mkdirSync(join(project, '.claude', 'skills', 'mine'), { recursive: true });
+  writeFileSync(skill, 'mine');
+  writeFileSync(join(project, '.claude', '.super-claude-version'), '2.4.0');
+  fire('SessionStart', { source: 'startup' }, dir, project);
+  assert.ok(existsSync(skill));
 });

@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `cck setup` and `cck update` no longer delete your own hooks, skills, agents, commands or statusline, and stop without changes if `settings.json` is not valid JSON.
 - `cck teardown` keeps your own files in `~/.claude/bin`, your skills, and a `CLAUDE.md` the kit did not write.
+- Starting a session in a project with an old v2 install no longer deletes that project's `.claude/skills`, `agents`, `memory` and other folders.
 - Sub-agent runs are recorded again. Claude Code renamed the `Task` tool to `Agent`.
 - Related discoveries now reach Claude. They were printed in a form Claude Code does not pass on.
 - Creating a worktree from Claude Code works again. The kit's `WorktreeCreate` hook replaced git's behavior without creating anything.
