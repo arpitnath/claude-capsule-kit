@@ -6,7 +6,7 @@
  * Crew-aware: shared capsule.db with personal + team context in worktree mode.
  */
 
-import { Blink } from 'blink-query';
+import { Blink } from './lib/capsule.js';
 import { createInterface } from 'readline';
 import { getCapsuleDbPath, getCrewIdentity, crewNamespace, getProjectHash, isDisabled } from './lib/crew-detect.js';
 import { existsSync, readFileSync } from 'fs';

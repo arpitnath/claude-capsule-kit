@@ -17,7 +17,7 @@ import { execSync } from 'child_process';
 import { existsSync, readFileSync } from 'fs';
 import { resolve, relative, dirname, extname } from 'path';
 import { basename } from 'path';
-import { Blink } from 'blink-query';
+import { Blink } from '../../hooks/lib/capsule.js';
 import { getCapsuleDbPath, getProjectHash } from '../../hooks/lib/crew-detect.js';
 import { extractAst } from './ast-extractor.js';
 

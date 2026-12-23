@@ -11,7 +11,7 @@
  * Usage (CLI): node dep-linker.js [projectRoot]
  */
 
-import { Blink } from 'blink-query';
+import { Blink } from '../../hooks/lib/capsule.js';
 import { resolve, dirname, basename, join, extname } from 'path';
 import { existsSync } from 'fs';
 import { createHash } from 'crypto';

@@ -11,7 +11,7 @@
  * - Agent tool (sub-agents; named Task before the rename) → SUMMARY records (direct consumption)
  */
 
-import { Blink } from 'blink-query';
+import { Blink } from './lib/capsule.js';
 import { createInterface } from 'readline';
 import { basename } from 'path';
 import { getCapsuleDbPath, getCrewIdentity, crewNamespace, getProjectHash, isDisabled } from './lib/crew-detect.js';

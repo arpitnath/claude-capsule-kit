@@ -9,7 +9,7 @@
  * Crew-aware: scopes to teammate namespace in the shared DB.
  */
 
-import { Blink } from 'blink-query';
+import { Blink } from './lib/capsule.js';
 import { createInterface } from 'readline';
 import { getCapsuleDbPath, getCrewIdentity, crewNamespace, getProjectHash, isDisabled } from './lib/crew-detect.js';
 import { generateHandoff } from './lib/handoff-generator.js';

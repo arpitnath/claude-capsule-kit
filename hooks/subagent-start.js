@@ -10,7 +10,7 @@
  * Template: session-start.js (context injection pattern)
  */
 
-import { Blink } from 'blink-query';
+import { Blink } from './lib/capsule.js';
 import { createInterface } from 'readline';
 import { getCapsuleDbPath, getCrewIdentity, crewNamespace, getProjectHash, isDisabled } from './lib/crew-detect.js';
 

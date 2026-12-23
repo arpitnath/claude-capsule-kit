@@ -7,7 +7,7 @@
  * Works in both solo and crew modes.
  */
 
-import { Blink } from 'blink-query';
+import { Blink } from './capsule.js';
 import { crewNamespace } from './crew-detect.js';
 
 /**
