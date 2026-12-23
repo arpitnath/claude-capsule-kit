@@ -68,6 +68,15 @@ test('a whole read of a large file is denied with the progressive-reader command
   assert.match(permissionDecisionReason, /progressive-reader --path/);
 });
 
+for (const prefix of ['repl_', 'toolu_cc_']) {
+  test(`Code Mode can read a large file from code (${prefix})`, () => {
+    const dir = home();
+    const file = join(dir, 'big.ts');
+    writeFileSync(file, 'x'.repeat(60 * 1024));
+    assert.deepEqual(fire('PreToolUse', { tool_name: 'Read', tool_use_id: `${prefix}1`, tool_input: { file_path: file } }, dir), ['']);
+  });
+}
+
 test('ranged, small and image reads pass, and so does everything when the reader is not built', () => {
   const dir = home();
   const big = join(dir, 'big.ts');
