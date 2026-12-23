@@ -10,7 +10,7 @@
  * Template: session-end.js
  */
 
-import { Blink } from 'blink-query';
+import { Blink } from './lib/capsule.js';
 import { createInterface } from 'readline';
 import { execSync } from 'child_process';
 import { getCapsuleDbPath, getCrewIdentity, crewNamespace, getProjectHash, isDisabled } from './lib/crew-detect.js';

@@ -4,7 +4,7 @@
  * Uses blink-query for namespace/type-aware querying
  */
 
-import { Blink } from 'blink-query';
+import { Blink } from '../../hooks/lib/capsule.js';
 import { saveWithWikilinks } from '../../hooks/lib/wikilink-save.js';
 import { existsSync } from 'fs';
 import { dirname, join } from 'path';

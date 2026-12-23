@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
@@ -112,4 +112,18 @@ test('starting a session in an old v2 project leaves its .claude folder alone', 
   writeFileSync(join(project, '.claude', '.super-claude-version'), '2.4.0');
   fire('SessionStart', { source: 'startup' }, dir, project);
   assert.ok(existsSync(skill));
+});
+
+test('file reads that finish at the same moment are all recorded', async () => {
+  const dir = home();
+  const names = Array.from({ length: 8 }, (_, i) => `f${i}.txt`);
+  await Promise.all(names.map((name) => new Promise((done) => {
+    const hook = spawn('node', [join(ROOT, 'hooks', 'post-tool-use.js')], { cwd: dir, env: { ...process.env, HOME: dir }, stdio: ['pipe', 'ignore', 'inherit'] });
+    hook.on('close', done);
+    hook.stdin.end(JSON.stringify({ session_id: 's1', tool_name: 'Read', tool_input: { file_path: join(dir, name) }, tool_response: {} }));
+  })));
+  const blink = new Blink({ dbPath: join(dir, '.claude', 'capsule.db') });
+  const saved = blink.db.prepare("SELECT title FROM records WHERE namespace LIKE '%/s1/files' ORDER BY title").all().map((r) => r.title);
+  blink.close();
+  assert.deepEqual(saved, names);
 });

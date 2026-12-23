@@ -6,7 +6,7 @@
  * Crew-aware: scopes to teammate namespace and writes to shared DB.
  */
 
-import { Blink } from 'blink-query';
+import { Blink } from './lib/capsule.js';
 import { createInterface } from 'readline';
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { homedir } from 'os';
