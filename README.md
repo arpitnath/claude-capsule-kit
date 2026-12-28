@@ -248,6 +248,24 @@ CCK is built on top of [Anthropic's Claude Code](https://claude.ai/code) extensi
 
 ---
 
+## v5 beta
+
+A separate plugin that checks a finished change before its pull request. It does not touch an installed v4.
+
+```
+/plugin install cck --marketplace arpitnath/claude-capsule-kit
+```
+
+Run `/cck:ready` when the work on a branch is done:
+
+1. Two judges look at the whole change. One reads it for bugs. The other looks for timing, half-finished steps and unusual data, and proves each bug with a failing test in a temporary copy.
+2. Bugs with a failing test are fixed, once. Anything unproven, or that changes how the product behaves, is left to you.
+3. You get a short list and read the code. Then the pull request opens.
+
+Until this has finished on the current commit, `gh pr create` is blocked when Claude runs it. To skip it for one change, tell Claude to skip the judges.
+
+---
+
 ## Uninstall
 
 ```bash

@@ -1,0 +1,8 @@
+{
+  "name": "cck",
+  "version": "5.0.0-beta.1",
+  "description": "Two judges check a finished change before its pull request. Proven bugs are fixed first, then you read the code.",
+  "author": { "name": "Arpit Nath" },
+  "repository": "https://github.com/arpitnath/claude-capsule-kit",
+  "license": "MIT"
+}
