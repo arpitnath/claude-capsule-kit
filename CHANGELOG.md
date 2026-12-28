@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- v5 beta, a separate plugin in `plugin/`: `/cck:ready` has two judges check a finished change, fixes the bugs they prove, and blocks `gh pr create` until that is done.
 - Code Mode: code that Claude writes can read files over 50KB whole. Direct reads are still sent to `progressive-reader`.
 
 ---

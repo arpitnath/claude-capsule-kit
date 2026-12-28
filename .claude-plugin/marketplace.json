@@ -1,0 +1,12 @@
+{
+  "name": "claude-capsule-kit",
+  "description": "Claude Capsule Kit plugins",
+  "owner": { "name": "Arpit Nath" },
+  "plugins": [
+    {
+      "name": "cck",
+      "source": "./plugin",
+      "description": "Two judges check a finished change before its pull request. Proven bugs are fixed first, then you read the code."
+    }
+  ]
+}
