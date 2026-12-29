@@ -40,7 +40,6 @@ Claude Code now does most of this on its own, so I'm leaving the kit here. These
 
 If you're on 4.0.0, back up `~/.claude/skills` and `~/.claude/agents` before `cck setup` or `cck teardown`. It can delete your own files there.
 
-Arpit
 
 ---
 
