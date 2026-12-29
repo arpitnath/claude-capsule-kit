@@ -17,6 +17,33 @@
 
 ---
 
+## Developer note
+
+I started this in November 2025 because Claude Code forgot everything between sessions. It began as a few shell hooks. By v3 it had a SQLite memory and crew teams for working on several branches at once.
+
+The parts I still like:
+
+- Everything runs on Claude Code's own hooks. Nothing is patched.
+- Memory is one SQLite file on your machine.
+- `progressive-reader` splits a big file by its functions and classes, so Claude reads only the part it needs.
+
+Most of the good feedback I got from open source devs was about the tools.
+
+Other things I tried. Most are gone now, but they're in the git history:
+
+- a dependency scanner that showed what a change would affect, and found circular imports and dead code
+- a memory graph that linked notes to each other
+- TOON files instead of JSON, to use fewer tokens
+- syncing sessions through GitHub
+
+Claude Code now does most of this on its own, so I'm leaving the kit here. These days I use its built-in agents, and keep short notes in [blink](https://github.com/arpitnath/blink-query) for things the code can't tell it. Use the kit, fork it, or take whatever helps.
+
+If you're on 4.0.0, back up `~/.claude/skills` and `~/.claude/agents` before `cck setup` or `cck teardown`. It can delete your own files there.
+
+Arpit
+
+---
+
 ## Install
 
 ```bash
